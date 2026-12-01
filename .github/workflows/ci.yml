@@ -1,0 +1,39 @@
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm}
+      - uses: astral-sh/setup-uv@v5
+      - run: npm ci
+      - run: uv sync --locked
+      - run: uv run ruff check src tests examples
+      - run: uv run pytest -q
+      - name: OpenAPI document is current
+        run: |
+          uv run discord-agent openapi --output /tmp/openapi.json
+          diff -u api/openapi.v1.json /tmp/openapi.json
+  go:
+    runs-on: ubuntu-24.04
+    defaults: {run: {working-directory: lazy}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: lazy/go.mod, cache-dependency-path: lazy/go.sum}
+      - run: go vet ./...
+      - run: go test ./...
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: gitleaks/gitleaks-action@v2
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}

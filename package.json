@@ -1,0 +1,15 @@
+{
+  "name": "discord-agent",
+  "private": true,
+  "type": "module",
+  "description": "Pins the Pi agent runtime and the OS sandbox used by discord-agent workers.",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.6.1"
+  },
+  "dependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.83"
+  }
+}

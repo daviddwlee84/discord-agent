@@ -1,0 +1,54 @@
+# The owners' policy: copied to $DAGENT_HOME/policy.yaml by `discord-agent setup`.
+# Reloaded automatically when it changes. Per-server settings edited at runtime
+# (`lazydcagent`, `/agent`) live in the daemon's store and are clamped by this file.
+
+owners: []              # Discord user ids with full control (fill in yours)
+
+# New servers: manual (stay silent until an owner registers them) or allowlist.
+onboarding:
+  mode: manual
+  allow: []             # server ids activated on join (allowlist mode)
+  deny: []              # server ids the bot leaves at once
+  auto_leave_after_h: 0 # leave servers still pending after this many hours (0: never)
+  notify_owners: true
+  max_tier: public      # max tier of servers activated by the allowlist
+
+# Defaults and ceilings of every server. Servers may tighten them, never loosen them.
+guild_defaults:
+  max_tier: team
+  default_tier: public  # unlisted channels; null = only channels listed per server
+  mode: thread          # thread (each message opens a thread) | mention | off
+  when_busy: follow_up  # follow_up | steer | interrupt
+  profiles: [quick, research]
+  limits:
+    per_user_per_hour: 30
+    daily_prompts: 500
+    daily_cost_usd: 5
+    max_concurrent_workers: 2
+  scheduler: {enabled: true, max_jobs: 20, min_interval_s: 900}
+  memory: {enabled: true, read_global: false}
+
+# Models servers may pick per tier (empty: any configured in profiles.yaml).
+allowed_models: {}
+
+# Per-user prompt limits by tier (owners and server admins are exempt).
+limits: {}
+
+dm:
+  default_tier: null    # null: ignore DMs from people not listed
+  users: {}             # "<discord_user_id>": private
+  profiles: [quick]
+
+# Servers managed in this file instead of at runtime (active without registration).
+guilds: {}
+#  "<guild_id>":
+#    max_tier: private
+#    default_tier: team
+#    channels:
+#      "<channel_id>": {tier: private, mode: thread, workspace: website}
+
+publish:
+  operator: null        # who confirms drafts from the terminal (default: first owner)
+
+# Owner-approved reads across servers: {from_guild: [guilds it may read]}.
+cross_guild_read: {}

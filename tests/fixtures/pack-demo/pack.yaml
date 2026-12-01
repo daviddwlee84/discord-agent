@@ -1,0 +1,21 @@
+name: demo
+prompts:
+  - prompts/persona.md
+  - prompts/tier-{tier}.md?
+skills:
+  - skills/common
+denylists:
+  - denylist.txt
+mcp_servers:
+  metrics:
+    tiers: [private]
+    when_env: DEMO_METRICS_URL
+    url: "${DEMO_METRICS_URL}"
+    secrets: [DEMO_METRICS_TOKEN]
+    tools: ["query_*"]
+workspaces:
+  repo:
+    root: ./knowledge
+    writable: false
+branding:
+  name: Demo

@@ -1,0 +1,55 @@
+# The agent: copied to $DAGENT_HOME/agent.yaml by `discord-agent setup`.
+# It is layered over the built-in core pack (src/discord_agent/core/pack.yaml) and the
+# packs listed below; see docs/packs.md. Everything is optional.
+
+name: my-agent
+locale: en              # default UI language (en, zh-TW); servers may override
+timezone: UTC           # for clock_now, schedules and Discord dates
+
+# Agent packs: directories with a pack.yaml (prompts, skills, tools, knowledge), or
+# `ep:<name>` for an installed package. Later packs win.
+packs: []
+#  - /path/to/discord-agent/examples/packs/hello
+
+# Tiers, lowest privilege first (default: public, team, private). Uncomment to replace.
+# tiers:
+#   - {name: public, invoke_default: everyone, max_exec: {default: none}}
+#   - name: private
+#     file_tools: true
+#     read_roots: ["{workspace}"]
+#     invoke_default: admins
+#     require_hidden: true
+#     max_exec: {terminal: bash, discord: bash-sandbox, schedule: run_python}
+
+# Extra prompt files (relative to this file); `{tier}`/`{surface}` are filled in, and a
+# trailing `?` makes a file optional.
+# prompts: [prompts/persona.md]
+
+# MCP servers the workers may use, per tier.
+# mcp_servers:
+#   grafana:
+#     tiers: [private]
+#     when_env: GRAFANA_URL
+#     command: uvx
+#     args: [mcp-grafana, --disable-write]
+#     env: {GRAFANA_URL: "${GRAFANA_URL}", GRAFANA_SERVICE_ACCOUNT_TOKEN: "${GRAFANA_SERVICE_ACCOUNT_TOKEN}"}
+#     secrets: [GRAFANA_SERVICE_ACCOUNT_TOKEN]
+#     exposure: deferred
+
+# Tool plugins of the tools service (default: core.memory, core.clock, core.run_python, ep:*).
+# tools:
+#   plugins: [core.memory, core.clock, my_package.tools]
+
+# Directories a channel can be bound to (`/agent channel set workspace:<name>`).
+# workspaces:
+#   website:
+#     root: ~/src/website
+#     writable: false
+
+scheduler:
+  enabled: true
+  min_interval_s: 900
+
+branding:
+  name: Agent
+  thread_prefix: ""

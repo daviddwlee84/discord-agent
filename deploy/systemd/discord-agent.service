@@ -1,0 +1,28 @@
+# systemd user unit for the Discord daemon (it starts the agent workers). The workers
+# need the network (model providers, Discord), the Pi runtime under the checkout, and
+# write access to the instance directory (sessions, scratch, state).
+#
+# Unsandboxed bash is refused on Discord in code; bash-sandbox needs bubblewrap and
+# socat on Linux. Run `discord-agent doctor` after installing.
+[Unit]
+Description=discord-agent Discord daemon
+After=network-online.target discord-agent-tools.service
+Wants=discord-agent-tools.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/discord-agent
+ExecStart=%h/.local/share/discord-agent/.venv/bin/discord-agent run discord
+Restart=on-failure
+RestartSec=10
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=%h/.local/state/discord-agent
+InaccessiblePaths=-%h/.ssh -%h/.gnupg -%h/.aws -%h/.config/gh -%h/.config/sops
+PrivateTmp=yes
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryMax=6G
+
+[Install]
+WantedBy=default.target

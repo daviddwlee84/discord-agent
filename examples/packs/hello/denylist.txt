@@ -1,0 +1,2 @@
+# Strings that must never reach channels below the top tier.
+example-internal-host

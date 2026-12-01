@@ -1,0 +1,120 @@
+[project]
+name = "discord-agent"
+version = "0.1.0.dev0"
+description = "A customizable Discord agent shell: Pi agent workers, an MCP tools service, thread-per-session chat, multi-server administration"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "anyio>=4.5",
+    "cronsim>=2.6",
+    "discord-py>=2.7.1,<2.8",
+    "mcp>=1.28,<2",
+    "pydantic>=2.9,<3",
+    "pyyaml>=6.0",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+discord-agent = "discord_agent.cli:main"
+discord-agent-tools = "discord_agent_tools.server:main"
+
+[project.urls]
+Homepage = "https://github.com/daviddwlee84/discord-agent"
+Documentation = "https://daviddwlee84.github.io/discord-agent/"
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.23",
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+docs = [
+    "zensical==0.1.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/discord_agent", "src/discord_agent_tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["lazy", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+
+[tool.uv]
+# Supply-chain hygiene: shared dependencies stay at or below versions already vetted
+# (at least 14 days old when pinned). Raise these deliberately when upgrading.
+constraint-dependencies = [
+    "cronsim<=2.8",  # 2.9 was under 14 days old on 2026-12-02
+    "cronsim<=2.8",  # 2.9 is under 14 days old (2026-11-23)
+    "aiohappyeyeballs<=2.7.1",
+    "aiohttp<=3.14.5",
+    "aiosignal<=1.4.0",
+    "annotated-types<=0.8.0",
+    "anyio<=4.16.0",
+    "attrs<=26.1.0",
+    "audioop-lts<=0.2.2",
+    "certifi<=2026.11.20",
+    "cffi<=2.1.1",
+    "click<=8.5.1",
+    "colorama<=0.4.6",
+    "cryptography<=50.0.2",
+    "discord-py<=2.7.1",
+    "frozenlist<=1.8.0",
+    "h11<=0.16.0",
+    "httpcore<=1.0.9",
+    "httpx-sse<=0.4.3",
+    "httpx<=0.29.0",
+    "idna<=3.20",
+    "iniconfig<=2.3.1",
+    "jsonschema-specifications<=2025.9.1",
+    "jsonschema<=4.25.1",
+    "mcp<=1.30.0",
+    "multidict<=7.2.1",
+    "packaging<=26.4",
+    "pluggy<=1.7.0",
+    "propcache<=0.5.4",
+    "pycparser<=3.12",
+    "pydantic-core<=2.50.5",
+    "pydantic-settings<=2.16.3",
+    "pydantic<=2.14.4",
+    "pygments<=2.21.0",
+    "pyjwt<=2.15.1",
+    "pytest-asyncio<=1.5.0",
+    "pytest<=9.2.0",
+    "python-dotenv<=1.2.4",
+    "python-multipart<=0.0.34",
+    "pywin32<=312",
+    "pyyaml<=6.0.4",
+    "referencing<=0.37.0",
+    "rpds-py<=2026.9.1",
+    "ruff<=0.17.6",
+    "sse-starlette<=3.7.1",
+    "starlette<=1.10.0",
+    "typing-extensions<=4.16.0",
+    "typing-inspection<=0.4.5",
+    "uvicorn<=0.54.0",
+    "yarl<=1.25.1",
+]
+
+[[tool.uv.index]]
+# The lock file records pypi.org so CI and contributors anywhere resolve the same files;
+# a local mirror can still be used with UV_INDEX / uv.toml for installs.
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

@@ -1,0 +1,16 @@
+# Instance state lives in $DAGENT_HOME, never in the repository.
+/var/
+.env
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+/site/
+/dist/
+/lazy/bin/
+.claude/settings.local.json
+/lazy/bin/
+/.cache/
+/.venv/

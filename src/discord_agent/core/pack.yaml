@@ -1,0 +1,34 @@
+# The built-in core pack: generic defaults every agent starts from. Packs and the
+# instance agent.yaml (see config/agent.example.yaml) add to or override it.
+name: core
+tiers:
+  # Lowest privilege first. A session's tier is fixed by the place it starts in, and
+  # its content may only be posted where the audience tier is at least as high.
+  - name: public
+    description: Anyone who can read the channel.
+    invoke_default: everyone
+    max_exec: {default: none}
+  - name: team
+    description: A trusted group (a hidden channel, a role-gated server).
+    invoke_default: everyone
+    max_exec: {default: none}
+  - name: private
+    description: The owner and the people they list.
+    file_tools: true
+    read_roots: ["{workspace}"]
+    invoke_default: admins
+    require_hidden: true
+    max_exec: {terminal: bash, discord: bash-sandbox, schedule: run_python, default: run_python}
+profiles:
+  quick:
+    description: Short answers with light reasoning.
+  research:
+    description: Longer investigations with more thinking and tool use.
+default_profile: quick
+prompts:
+  - prompts/base.md
+  - prompts/safety.md
+  - prompts/tier-{tier}.md?
+  - prompts/surface-{surface}.md?
+extensions:
+  - builtin:mcp
