@@ -1,0 +1,8 @@
+title = "discord-agent"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "test fixtures"
+paths = ['''tests/scripted_model\.py''', '''uv\.lock''', '''package-lock\.json''']

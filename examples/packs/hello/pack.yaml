@@ -1,0 +1,17 @@
+# An example agent pack: a persona, a skill, a tool plugin, knowledge, a locale override
+# and an eval. Use it from an instance agent.yaml:
+#
+#   packs: [/path/to/discord-agent/examples/packs/hello]
+#   tools: {plugins: [core.memory, core.clock, hello_tools.plugin]}   # or `ep:hello`
+#
+# and install the plugin into the same environment:  uv pip install -e .../hello_tools
+name: hello
+prompts:
+  - prompts/persona.md
+  - prompts/tier-{tier}.md?
+skills:
+  - skills/common
+denylists:
+  - denylist.txt
+branding:
+  name: Hello

@@ -1,0 +1,29 @@
+# systemd user unit for the tools service. Install with deploy/install.sh, or copy to
+# ~/.config/systemd/user/ and adjust ExecStart to your checkout.
+#
+# The filesystem is read-only for the service except its instance directory, and
+# credential directories it never needs are hidden. In a user manager these settings
+# imply PrivateUsers=yes (unprivileged user namespaces).
+[Unit]
+Description=discord-agent tools service (MCP)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/discord-agent/.venv/bin/discord-agent-tools
+Restart=on-failure
+RestartSec=5
+UMask=0077
+PrivateUsers=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/state/discord-agent
+InaccessiblePaths=-%h/.ssh -%h/.gnupg -%h/.aws -%h/.config/gh -%h/.config/sops -%h/.codex -%h/.claude
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+MemoryMax=3G
+
+[Install]
+WantedBy=default.target

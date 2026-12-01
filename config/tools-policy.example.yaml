@@ -1,0 +1,4 @@
+# Optional (DAGENT_TOOLS_POLICY): change which tiers may call a tool. Tools that execute
+# code (run_python) ignore this file.
+allow: {}
+#  memory_add: [team, private]

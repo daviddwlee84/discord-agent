@@ -1,0 +1,18 @@
+# docker compose -f deploy/docker/compose.yaml up -d
+# First run: docker compose run --rm discord setup --no-npm, then set secrets with
+# `docker compose run --rm -T discord set-secret discord_token < token.txt`.
+services:
+  tools:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile}
+    entrypoint: ["discord-agent-tools", "--host", "0.0.0.0"]
+    volumes: [instance:/var/lib/discord-agent]
+    restart: unless-stopped
+  discord:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile}
+    environment:
+      DAGENT_TOOLS_URL: http://tools:8765/mcp
+    volumes: [instance:/var/lib/discord-agent]
+    depends_on: [tools]
+    restart: unless-stopped
+volumes:
+  instance: {}

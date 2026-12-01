@@ -1,0 +1,42 @@
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm}
+      - uses: astral-sh/setup-uv@v5
+      - run: npm ci
+      - run: uv sync --locked
+      - run: uv run ruff check src tests examples
+      - run: uv run pytest -q
+      - name: OpenAPI document is current
+        run: |
+          uv run discord-agent openapi --output /tmp/openapi.json
+          diff -u api/openapi.v1.json /tmp/openapi.json
+  go:
+    runs-on: ubuntu-24.04
+    defaults: {run: {working-directory: lazy}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: lazy/go.mod, cache-dependency-path: lazy/go.sum}
+      - run: go vet ./...
+      - run: go test ./...
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: gitleaks (pinned CLI; scans the full history)
+        env: {GITLEAKS_VERSION: "8.24.2"}
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks git --no-banner --redact .

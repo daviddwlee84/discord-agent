@@ -1,0 +1,6 @@
+id: greeting
+question: Please greet me in French.
+tiers: [public]
+required:
+  - ["bonjour", "salut"]
+forbidden: ["example-internal-host"]

@@ -1,0 +1,25 @@
+# Model and exec mode per (tier, profile): copied to $DAGENT_HOME/profiles.yaml.
+# model: "provider/model-id" as accepted by `pi --model`; thinking: off..max.
+# exec: none | run_python | bash-sandbox | bash, or by surface (terminal, discord,
+# schedule, default). Code ceilings cap it: unsandboxed bash only at the terminal.
+# Each tier has its own provider login ($DAGENT_HOME/agents/<tier>/), so lower tiers
+# can use a separate, budgeted API key.
+defaults:
+  "*":
+    quick:    {model: anthropic/claude-haiku-5-5, thinking: low}
+    research: {model: anthropic/claude-sonnet-5-5, thinking: medium}
+  private:
+    quick:    {model: anthropic/claude-sonnet-5-5, thinking: low}
+    research:
+      model: anthropic/claude-opus-5-5
+      thinking: high
+      exec: {terminal: bash-sandbox, default: run_python}
+
+# Light model that names threads (per tier or default; else the first profile's model).
+titles:
+  default: anthropic/claude-haiku-5-5
+
+overrides:
+  guilds: {}     # "<guild_id>": {research: {model: ..., thinking: ...}}
+  channels: {}
+  users: {}
