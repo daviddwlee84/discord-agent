@@ -163,3 +163,25 @@ def test_interrupt_aborts_then_runs(instance):
         first, second = asyncio.run(_with_pool(body, instance))
     assert first.outcome() == "aborted"
     assert second.outcome() == "answered" and second.answer().endswith("new direction")
+
+
+def test_missing_provider_login_is_reported_once(instance, monkeypatch):
+    """A model whose provider has no login: the sink gets one error and the caller a
+    TurnReported, so the gateway does not post a second "internal error"."""
+    from discord_agent.agent.backend import TurnReported
+    from discord_agent.backends.pi_rpc.pool import WorkerSpec
+
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_OAUTH_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    write_instance(instance, "http://127.0.0.1:9/v1")
+
+    async def body(pool, _spec):
+        spec = WorkerSpec(**{**SPEC, "model": "anthropic/claude-haiku-5-5"})
+        worker = await pool.acquire("s-nologin", spec)
+        sink = Recorder("nologin")
+        with pytest.raises(TurnReported, match="No API key found for anthropic"):
+            await worker.submit("hello", sink)
+        assert [e.kind for e in sink.events].count("done") == 1
+        assert sink.outcome() == "error"
+
+    asyncio.run(_with_pool(body, instance))

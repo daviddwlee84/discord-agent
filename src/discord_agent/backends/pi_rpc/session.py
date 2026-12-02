@@ -28,6 +28,7 @@ import logging
 import time
 from collections import deque
 
+from discord_agent.agent.backend import TurnReported
 from discord_agent.agent.events import Sink, ToolCall, TurnEvent, Usage, WhenBusy
 from discord_agent.backends.pi_rpc.worker import DIALOG_METHODS, PiError, PiWorker, _result_text
 
@@ -98,6 +99,7 @@ class SessionWorker:
         except Exception as error:
             if self._waiting.pop(request_id, None) is not None:
                 await self._finish(sink, "error", str(error))
+                raise TurnReported(str(error)) from error
             raise
 
     async def abort(self) -> None:

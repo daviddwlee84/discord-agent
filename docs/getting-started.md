@@ -38,9 +38,14 @@ stores lives there, never in the checkout.
 1. `policy.yaml`: put your Discord user id in `owners`. While the list is empty, the
    Discord application's owner (or its team members) act as owners, and the daemon logs
    a warning; listing ids explicitly turns that fallback off.
-2. `profiles.yaml`: pick models per tier and profile.
-3. Log a provider in for each tier (each tier has its own login, so a public tier can use
-   a separate, budgeted key):
+2. `profiles.yaml`: pick models per tier and profile. The models' providers must match
+   the logins of step 3 (the example uses `anthropic/...`; with a ChatGPT login use
+   `openai-codex/...`, see `node_modules/.bin/pi --list-models`).
+3. Log a provider in for each tier. Each tier has its own Pi directory
+   (`$DAGENT_HOME/agents/<tier>`), so a public tier can use a separate, budgeted key;
+   logins in `~/.pi/agent` are not used. A provider API key in the instance `env` file
+   (e.g. `ANTHROPIC_API_KEY`) also works, for every tier. `doctor` reports tiers whose
+   models have no login:
 
    ```sh
    uv run discord-agent dev login public
@@ -54,6 +59,11 @@ stores lives there, never in the checkout.
    uv run discord-agent set-secret discord_token
    uv run discord-agent discord-check --fix
    ```
+
+   With `--fix`, `discord-check` also removes server-scoped slash commands left by
+   another program that used the same application (this bot registers only global
+   commands, so nothing would answer them: Discord shows "The application did not
+   respond").
 
    On a terminal, `set-secret` repeats the portal steps above and reads the token from
    a hidden prompt; otherwise it reads stdin. It refuses values that look like a

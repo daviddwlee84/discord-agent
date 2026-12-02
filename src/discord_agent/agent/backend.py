@@ -43,6 +43,10 @@ class BackendError(Exception):
     pass
 
 
+class TurnReported(BackendError):
+    """The turn failed and its sink already received the failure ("done", outcome error)."""
+
+
 class AgentSession(Protocol):
     id: str
     spec: SessionSpec

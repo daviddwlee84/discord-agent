@@ -10,6 +10,18 @@ Each channel has a mode (per server, overridable per channel):
 | `mention` | answers in place when the bot is mentioned; a button moves it into a thread | same |
 | `off` | ignored; only slash commands work | same |
 
+To get one-off answers in place (no thread), switch the channel or the whole server
+to `mention`:
+
+```text
+/agent channel set mode:mention                  # this channel
+/agent guild set key:mode value:"mention"        # every channel of this server
+```
+
+`guild_defaults: {mode: mention}` in `policy.yaml` does the same for every server.
+In a `thread` channel, `/ask` (or the **Ask the agent about this** message menu)
+still answers in place.
+
 A reply to one of the bot's answers continues that answer's session anywhere. In a DM,
 the bot continues your last DM conversation for two hours.
 

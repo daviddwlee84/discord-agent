@@ -164,6 +164,10 @@ def cmd_run(args: argparse.Namespace) -> int:
         from discord_agent.gateway.bot import AgentBot
 
         i18n.install(i18n.Catalog(config.layers, config.locale))
+        for tier, need in provider_gaps(config, p).items():
+            for provider, uses in need.items():
+                logging.getLogger("discord_agent").warning(
+                    "%s", provider_hint(tier, provider, uses))
         daemon = Daemon.open(config, p, surface="discord")
         bot = AgentBot(daemon, proxy=os.environ.get("DAGENT_DISCORD_PROXY") or None)
         try:
@@ -175,6 +179,26 @@ def cmd_run(args: argparse.Namespace) -> int:
         for proc in procs:
             proc.terminate()
     return 0
+
+
+def provider_gaps(config: settings.AgentConfig, p: Paths) -> dict[str, dict[str, list[str]]]:
+    """{tier: {provider: [profiles using it]}} for models a tier has no login for."""
+    from discord_agent import providers
+    from discord_agent.profiles import Profiles
+
+    profiles = Profiles.load(p.profiles_file, list(config.profiles))
+    gaps = {}
+    for tier in config.tier_names:
+        models = {profile: profiles.resolve(tier, profile).model for profile in config.profiles}
+        need = providers.missing(models, p.agent_dir(tier))
+        if need:
+            gaps[tier] = need
+    return gaps
+
+
+def provider_hint(tier: str, provider: str, uses: list[str]) -> str:
+    return (f"tier {tier} uses {provider} ({', '.join(uses)}) but has no login for it: run "
+            f"`discord-agent dev login {tier}`, or change the models in profiles.yaml")
 
 
 def _check(ok: bool, label: str, detail: str = "") -> bool:
@@ -217,12 +241,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         good &= _check(version.returncode == 0, "pi", f"{pi} {version.stdout.strip()}")
     except OSError as error:
         good &= _check(False, "pi", str(error))
+    try:
+        gaps = provider_gaps(config, p)
+    except (ValueError, OSError):
+        gaps = {}
     for tier in config.tier_names:
-        auth_file = p.agent_dir(tier) / "auth.json"
-        models = p.agent_dir(tier) / "models.json"
-        _check(auth_file.exists() or models.exists(), f"provider login for {tier}",
-               "" if auth_file.exists() or models.exists()
-               else f"run `discord-agent dev login {tier}`")
+        need = gaps.get(tier, {})
+        good &= _check(not need, f"provider login for {tier}", "; ".join(
+            provider_hint(tier, provider, uses) for provider, uses in need.items()))
     _check(bool(runtime.tools), "tool plugins", ", ".join(t.name for t in runtime.tools))
     import urllib.error
     import urllib.request
@@ -284,6 +310,16 @@ async def _discord_check(fix: bool = False) -> int:
         print(f"invite: {invite_url(app.id)}")
         async for guild in client.fetch_guilds():
             print(f"guild {guild.id} {guild.name!r}")
+            # This bot registers only global commands; server commands are left over from
+            # another program that used the same application, and nothing answers them.
+            stale = await client.http.get_guild_commands(app.id, guild.id)
+            if stale and fix:
+                await client.http.bulk_upsert_guild_commands(app.id, guild.id, [])
+                print(f"ok  removed leftover server commands: "
+                      f"{', '.join('/' + c['name'] for c in stale)}")
+            elif stale:
+                print(f"WARN leftover server commands nothing answers: "
+                      f"{', '.join('/' + c['name'] for c in stale)} (run with --fix to remove)")
     except discord.LoginFailure:
         print(f"ERR {TOKEN_REJECTED}", file=sys.stderr)
         return 1
@@ -525,7 +561,13 @@ def cmd_dev_login(args: argparse.Namespace) -> int:
     runtime = Runtime.load(config, p, load_tools=False)
     env = {**os.environ, "PI_CODING_AGENT_DIR": str(p.agent_dir(args.tier))}
     p.agent_dir(args.tier).mkdir(parents=True, exist_ok=True)
-    return subprocess.call([pi_binary(runtime), "auth", "login", *args.provider], env=env)
+    print(f"Logging in for tier {args.tier} only (stored in {p.agent_dir(args.tier)}); "
+          "logins in ~/.pi/agent are not shared with the bot.", file=sys.stderr)
+    code = subprocess.call([pi_binary(runtime), "auth", "login", *args.provider], env=env)
+    need = provider_gaps(config, p).get(args.tier, {})
+    for provider, uses in need.items():
+        print(f"note: {provider_hint(args.tier, provider, uses)}", file=sys.stderr)
+    return code
 
 
 def cmd_dev_eval(args: argparse.Namespace) -> int:
@@ -560,7 +602,8 @@ def main(argv: list[str] | None = None) -> int:
     ss.add_argument("--quiet", "-q", action="store_true", help="no guidance or next steps")
     ss.set_defaults(func=cmd_set_secret)
     dc = sub.add_parser("discord-check", help="verify the Discord application")
-    dc.add_argument("--fix", action="store_true", help="turn the message content intent on")
+    dc.add_argument("--fix", action="store_true",
+                    help="turn the message content intent on and remove leftover server commands")
     dc.set_defaults(func=cmd_discord_check)
     pr = sub.add_parser(
         "discord-profile", help="show or change the bot's name, avatar, banner and about me",

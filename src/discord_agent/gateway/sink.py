@@ -23,6 +23,7 @@ import logging
 import time
 from typing import Any, Protocol
 
+from discord_agent import providers
 from discord_agent.agent.backend import SessionSpec
 from discord_agent.agent.events import ToolCall, TurnEvent
 from discord_agent.gateway import render
@@ -208,7 +209,7 @@ class DiscordSink:
             return
         if event.outcome != "answered":
             key = f"outcome.{event.outcome}" if event.outcome in OUTCOME_KEYS else "sink.failed"
-            text = t(key, self.locale, error=event.text[:300])
+            text = t(key, self.locale, error=self._error_text(event.text))
             await self._replace_status(f"{text}\n{footer}")
             return
         await self._post_answer(self.answer or "", footer)
@@ -264,10 +265,18 @@ class DiscordSink:
         self.ui.record("answer", session=self.session.id, chars=len(text), chunks=last + 1,
                        attached=too_long, seconds=round(time.monotonic() - self.started, 1))
 
+    def _error_text(self, raw: str) -> str:
+        """A turn error for Discord: a remedy when one is known, never host paths."""
+        known = providers.explain(raw)
+        if known is not None:
+            key, values = known
+            return t(key, self.locale, tier=self.spec.tier, **values)
+        return providers.scrub(raw)[:300]
+
     async def fail(self, message: str) -> None:
         """The turn could not start (pool full, ceiling); report on the status message."""
         for task in (self._ticker, self._typing):
             if task:
                 task.cancel()
         self.finished.set()
-        await self._replace_status(t("sink.failed", self.locale, error=message))
+        await self._replace_status(t("sink.failed", self.locale, error=self._error_text(message)))
