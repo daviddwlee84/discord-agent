@@ -191,3 +191,15 @@ def test_unquoted_discord_ids_are_strings():
     entry = policy.file_guild("987654321098765432")
     config = guilds.GuildConfig.model_validate(entry)
     assert "111" in config.channels and config.admins.users == ["5"]
+
+
+def test_application_owners_apply_only_while_policy_lists_none():
+    empty = Policy.from_dict({})
+    assert empty.owners_source == "none" and not empty.is_owner("42")
+    empty.app_owners = frozenset({"42"})
+    assert empty.owners_source == "application"
+    assert empty.is_owner("42") and empty.operator() == "42"
+    explicit = Policy.from_dict({"owners": ["7"]})
+    explicit.app_owners = frozenset({"42"})
+    assert explicit.owners_source == "policy"
+    assert explicit.is_owner("7") and not explicit.is_owner("42")

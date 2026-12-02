@@ -146,6 +146,7 @@ class AgentBot(discord.Client):
         self.admin = AdminService(self.daemon, self.scheduler, discord=self)
         synced = await self.tree.sync()
         log.info("synced %d application commands", len(synced))
+        await self._load_app_owners()
         self._spawn(self._maintenance())
         self._spawn(self._serve_discord_tools())
         self._spawn(self.scheduler.run_forever())
@@ -153,6 +154,23 @@ class AgentBot(discord.Client):
             from discord_agent.admin.http import serve
 
             self._spawn(serve(self.admin, self.daemon.paths))
+
+    async def _load_app_owners(self) -> None:
+        try:
+            app = await self.application_info()
+        except discord.HTTPException:
+            log.warning("could not read the application owner; only policy.yaml owners apply")
+            return
+        owners = ([str(m.id) for m in app.team.members] if app.team
+                  else [str(app.owner.id)] if app.owner else [])
+        self.daemon.set_app_owners(owners)
+        policy = self.daemon.policy
+        if policy.owners_source == "application":
+            log.warning("policy.yaml lists no owners; the application owner(s) %s act as owners. "
+                        "Add them to `owners` in %s to make it explicit.",
+                        ", ".join(owners), self.daemon.paths.policy_file)
+        elif policy.owners_source == "none":
+            log.warning("no owners: policy.yaml lists none and the application has no owner")
 
     def invoke_default(self, tier: str) -> str:
         return self.daemon.invoke_defaults().get(tier, "everyone")

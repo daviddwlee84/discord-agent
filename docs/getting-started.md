@@ -35,7 +35,9 @@ stores lives there, never in the checkout.
 
 ## Configure
 
-1. `policy.yaml`: put your Discord user id in `owners`.
+1. `policy.yaml`: put your Discord user id in `owners`. While the list is empty, the
+   Discord application's owner (or its team members) act as owners, and the daemon logs
+   a warning; listing ids explicitly turns that fallback off.
 2. `profiles.yaml`: pick models per tier and profile.
 3. Log a provider in for each tier (each tier has its own login, so a public tier can use
    a separate, budgeted key):

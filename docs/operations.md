@@ -29,6 +29,23 @@ Back up `state.db`, `memory/`, `sessions/` and `secrets/`.
 restart. `discord-agent doctor` checks the instance, Pi, logins, the tools service and
 the admin socket.
 
+## Bot profile
+
+`discord-agent discord-profile` shows the bot's username, avatar, banner, About Me and
+application icon; flags change them:
+
+```sh
+uv run discord-agent discord-profile --name Helper --avatar ~/art/avatar.png \
+  --banner ~/art/banner.png --description "Ask me in #help."
+uv run discord-agent discord-profile --guild 123456789012345678 --nick "Ops Helper" \
+  --guild-avatar ~/art/ops.png --guild-bio "On call for this server."
+```
+
+- Images are PNG, JPEG, GIF or WebP files; `none` removes one.
+- `--description` is the application description, shown as the bot's About Me.
+- Discord limits username and avatar changes to a few per hour.
+- The application's own name is edited in the Developer Portal (General Information).
+
 ## Upgrades
 
 Pi is pinned exactly in `package.json`; Python dependencies are capped in
