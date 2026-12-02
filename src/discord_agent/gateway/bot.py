@@ -29,7 +29,7 @@ from mcp.server.fastmcp import Context  # module level: FastMCP resolves tool an
 
 from discord_agent import execmode, titles
 from discord_agent import policy as pol
-from discord_agent.agent.backend import LaunchContext
+from discord_agent.agent.backend import LaunchContext, TurnReported
 from discord_agent.agent.events import ToolCall
 from discord_agent.daemon import Daemon, PoolError, QuotaExceeded
 from discord_agent.gateway import attachments as intake_mod
@@ -614,6 +614,8 @@ class AgentBot(discord.Client):
             await daemon.prompt(session, prompt, sink, intake.images or None, spec=spec,
                                 when_busy=when_busy or decision.when_busy, user_id=str(user.id),
                                 ctx=ctx)
+        except TurnReported as error:  # the sink already shows it
+            log.warning("turn failed for %s: %s", session.id, str(error).splitlines()[0])
         except PoolError as error:
             await sink.fail(str(error))
         except Exception:
