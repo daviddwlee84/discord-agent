@@ -5,6 +5,7 @@
   doctor         check the instance, Pi, configs and the running services
   set-secret     store a secret (discord_token: the bot token from the Developer Portal)
   discord-check  verify the bot token and app settings; print the invite link
+  discord-profile show or change the bot's name, avatar, banner and about me
   discord-mcp    Discord read tools for a local MCP client (stdio, owner level)
   openapi        write the admin API's OpenAPI document
   dev ...        developer tools: pi (terminal UI), ask, attach, tools-check, eval
@@ -271,10 +272,15 @@ async def _discord_check(fix: bool = False) -> int:
         ok &= bool(content)
         owners = ([str(mbr.id) for mbr in app.team.members] if app.team
                   else [str(app.owner.id)] if app.owner else [])
-        missing = [o for o in owners if o not in policy.owners]
-        print(f"{'WARN' if missing else 'ok '} owners: " + (
-            f"app owner id(s) {', '.join(missing)} not in policy owners" if missing
-            else "app owners are policy owners"))
+        if not policy.data.owners:
+            print(f"ok  owners: policy.yaml lists none, so the application owner(s) "
+                  f"{', '.join(owners) or '(none)'} act as owners; add them to `owners` in "
+                  f"{p.policy_file} to make it explicit")
+        else:
+            missing = [o for o in owners if o not in policy.owners]
+            print(f"{'WARN' if missing else 'ok '} owners: " + (
+                f"app owner id(s) {', '.join(missing)} not in policy owners" if missing
+                else "app owners are policy owners"))
         print(f"invite: {invite_url(app.id)}")
         async for guild in client.fetch_guilds():
             print(f"guild {guild.id} {guild.name!r}")
@@ -288,6 +294,95 @@ async def _discord_check(fix: bool = False) -> int:
 
 def cmd_discord_check(args: argparse.Namespace) -> int:
     return asyncio.run(_discord_check(fix=args.fix))
+
+
+def _image(value: str | None) -> bytes | None:
+    """An image flag: a file path, or `none` to remove the image."""
+    if value is None or value.lower() == "none":
+        return None
+    path = Path(value).expanduser()
+    if not path.is_file():
+        raise SystemExit(f"no such image: {path}")
+    return path.read_bytes()
+
+
+async def _discord_profile(args: argparse.Namespace) -> int:
+    import discord
+
+    if not args.guild and any(v is not None for v in (args.nick, args.guild_avatar,
+                                                      args.guild_banner, args.guild_bio)):
+        raise SystemExit("--nick, --guild-avatar, --guild-banner and --guild-bio need --guild")
+    for image in (args.avatar, args.banner, args.app_icon, args.guild_avatar, args.guild_banner):
+        _image(image)  # fail on a missing file before logging in
+    client = discord.Client(intents=discord.Intents.none(),
+                            proxy=os.environ.get("DAGENT_DISCORD_PROXY") or None)
+    try:
+        await client.login(discord_token())
+        assert client.user is not None
+        user: dict = {}
+        if args.name:
+            user["username"] = args.name
+        if args.avatar is not None:
+            user["avatar"] = _image(args.avatar)
+        if args.banner is not None:
+            user["banner"] = _image(args.banner)
+        if user:
+            await client.user.edit(**user)
+            print(f"updated bot user: {', '.join(user)}")
+        app_changes: dict = {}
+        if args.description is not None:
+            app_changes["description"] = args.description
+        if args.app_icon is not None:
+            app_changes["icon"] = _image(args.app_icon)
+        app = await client.application_info()
+        if app_changes:
+            app = await app.edit(**app_changes)
+            print(f"updated application: {', '.join(app_changes)}")
+        member = None
+        if args.guild:
+            guild = await client.fetch_guild(int(args.guild))
+            member = await guild.fetch_member(client.user.id)
+            local: dict = {}
+            if args.nick is not None:
+                local["nick"] = args.nick or None
+            if args.guild_avatar is not None:
+                local["avatar"] = _image(args.guild_avatar)
+            if args.guild_banner is not None:
+                local["banner"] = _image(args.guild_banner)
+            if args.guild_bio is not None:
+                local["bio"] = args.guild_bio or None
+            if local:
+                await member.edit(**local)
+                member = await guild.fetch_member(client.user.id)
+                print(f"updated profile in {guild.name}: {', '.join(local)}")
+        me = await client.fetch_user(client.user.id)
+        print(f"username:    {me.name}")
+        print(f"avatar:      {me.avatar.url if me.avatar else '(default)'}")
+        print(f"banner:      {me.banner.url if me.banner else '(none)'}")
+        print(f"application: {app.name} ({app.id})")
+        print(f"about me:    {app.description or '(empty)'}")
+        print(f"app icon:    {app.icon.url if app.icon else '(none)'}")
+        if member is not None:
+            print(f"in {member.guild.name}: nick {member.nick or '(none)'}, "
+                  f"avatar {member.guild_avatar.url if member.guild_avatar else '(global)'}")
+        print(f"application name: edit it at https://discord.com/developers/applications/{app.id}"
+              "/information")
+    except discord.LoginFailure:
+        print(f"ERR {TOKEN_REJECTED}", file=sys.stderr)
+        return 1
+    except discord.HTTPException as error:
+        print(f"ERR Discord refused the change: {error.status} {error.text}", file=sys.stderr)
+        if error.status == 429 or "rate" in (error.text or "").lower():
+            print("Discord limits username and avatar changes to a few per hour; try later.",
+                  file=sys.stderr)
+        return 1
+    finally:
+        await client.close()
+    return 0
+
+
+def cmd_discord_profile(args: argparse.Namespace) -> int:
+    return asyncio.run(_discord_profile(args))
 
 
 def cmd_discord_mcp(args: argparse.Namespace) -> int:
@@ -467,6 +562,23 @@ def main(argv: list[str] | None = None) -> int:
     dc = sub.add_parser("discord-check", help="verify the Discord application")
     dc.add_argument("--fix", action="store_true", help="turn the message content intent on")
     dc.set_defaults(func=cmd_discord_check)
+    pr = sub.add_parser(
+        "discord-profile", help="show or change the bot's name, avatar, banner and about me",
+        description="Show the bot's Discord profile, or change it. Images are file paths "
+                    "(PNG, JPEG, GIF, WebP); pass `none` to remove one. Discord rate-limits "
+                    "username and avatar changes (a few per hour). Per-server flags need --guild.")
+    pr.add_argument("--name", help="bot username (global)")
+    pr.add_argument("--avatar", metavar="IMAGE", help="bot avatar (global)")
+    pr.add_argument("--banner", metavar="IMAGE", help="profile banner (global)")
+    pr.add_argument("--description", metavar="TEXT",
+                    help="the application description, shown as the bot's About Me")
+    pr.add_argument("--app-icon", metavar="IMAGE", help="the application icon")
+    pr.add_argument("--guild", metavar="ID", help="server for the per-server flags below")
+    pr.add_argument("--nick", help="nickname in --guild ('' removes it)")
+    pr.add_argument("--guild-avatar", metavar="IMAGE", help="avatar in --guild only")
+    pr.add_argument("--guild-banner", metavar="IMAGE", help="banner in --guild only")
+    pr.add_argument("--guild-bio", metavar="TEXT", help="bio in --guild only ('' removes it)")
+    pr.set_defaults(func=cmd_discord_profile)
     sub.add_parser("discord-mcp", help="Discord read tools over stdio").set_defaults(
         func=cmd_discord_mcp)
     oa = sub.add_parser("openapi", help="write the admin API OpenAPI document")

@@ -142,3 +142,26 @@ def test_committed_openapi_matches_the_routes():
 
 def test_unknown_server_effective_is_404(client):
     assert client.get("/v1/guilds/999/effective").status_code == 404
+
+
+def test_application_owners_survive_policy_reload(instance):
+    import os
+
+    from discord_agent import settings
+    from discord_agent.config import paths
+    from discord_agent.daemon import Daemon
+
+    write_instance(instance, "http://127.0.0.1:9/v1")
+    policy_file = instance / "policy.yaml"
+    policy_file.write_text("owners: []\n")
+    daemon = Daemon.open(settings.load(home=instance), paths())
+    daemon.set_app_owners(["42"])
+    assert daemon.policy.is_owner("42")
+    policy_file.write_text("owners: []\nonboarding: {mode: manual}\n")
+    os.utime(policy_file, (1, 1))
+    assert daemon.refresh_policy()
+    assert daemon.policy.is_owner("42")
+    policy_file.write_text("owners: ['7']\n")
+    os.utime(policy_file, (2, 2))
+    assert daemon.refresh_policy()
+    assert daemon.policy.is_owner("7") and not daemon.policy.is_owner("42")

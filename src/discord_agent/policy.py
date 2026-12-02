@@ -79,6 +79,9 @@ class PolicyFile(Model):
 class Policy:
     data: PolicyFile = field(default_factory=PolicyFile)
     source: str = ""
+    # The Discord application's owner (or team members), filled in by the daemon after
+    # login. They are the owners only while policy.yaml lists none.
+    app_owners: frozenset[str] = frozenset()
 
     @classmethod
     def load(cls, path: Path) -> Policy:
@@ -116,13 +119,25 @@ class Policy:
 
     @property
     def owners(self) -> set[str]:
-        return {str(o) for o in self.data.owners}
+        explicit = {str(o) for o in self.data.owners}
+        return explicit or set(self.app_owners)
+
+    @property
+    def owners_source(self) -> str:
+        """``policy`` (policy.yaml lists owners), ``application`` (fallback) or ``none``."""
+        if self.data.owners:
+            return "policy"
+        return "application" if self.app_owners else "none"
 
     def is_owner(self, user_id: str | None) -> bool:
         return user_id is not None and str(user_id) in self.owners
 
     def operator(self) -> str | None:
-        return self.data.publish.operator or (self.data.owners[0] if self.data.owners else None)
+        if self.data.publish.operator:
+            return self.data.publish.operator
+        if self.data.owners:
+            return str(self.data.owners[0])
+        return min(self.app_owners) if self.app_owners else None
 
     def file_guild(self, guild_id: str) -> dict | None:
         entry = self.data.guilds.get(str(guild_id))

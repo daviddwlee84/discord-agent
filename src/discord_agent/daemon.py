@@ -159,6 +159,7 @@ class Daemon:
     build: str = field(default_factory=checkout_sha)
     _denylist: Denylist | None = field(default=None, init=False)
     _policy_mtime: float = field(default=0.0, init=False)
+    app_owners: frozenset[str] = field(default=frozenset(), init=False)
     _recent: dict[str, deque] = field(default_factory=lambda: defaultdict(deque), init=False)
 
     def __post_init__(self) -> None:
@@ -197,6 +198,13 @@ class Daemon:
         except FileNotFoundError:
             return 0.0
 
+    def set_app_owners(self, owner_ids: list[str]) -> None:
+        """Record the Discord application's owners; they act as owners while policy.yaml
+        lists none (the token already gives its holder full control of the bot)."""
+        self.app_owners = frozenset(str(o) for o in owner_ids)
+        self.policy.app_owners = self.app_owners
+        self.registry.invalidate()
+
     def refresh_policy(self, force: bool = False) -> bool:
         """Reload policy.yaml when it changed on disk; a broken file keeps the old one."""
         path = self.paths.policy_file
@@ -205,7 +213,9 @@ class Daemon:
             return False
         self._policy_mtime = mtime
         try:
-            self.policy = Policy.load(path)
+            policy = Policy.load(path)
+            policy.app_owners = self.app_owners
+            self.policy = policy
         except PolicyError:
             log.exception("policy reload failed; keeping the previous policy")
             return False
