@@ -39,7 +39,9 @@ def test_every_command_has_help(argv, capsys):
      dev.Dev(dev.Pi("private", profile="quick", exec="bash"))),
     (["dev", "ask", "public", "what is up"], dev.Dev(dev.Ask("public", "what is up"))),
     (["dev", "login", "team"], dev.Dev(dev.Login("team"))),
-    (["dev", "login", "team", "openai-codex"], dev.Dev(dev.Login("team", ("openai-codex",)))),
+    (["dev", "login"], dev.Dev(dev.Login())),
+    (["dev", "login", "team", "openai-codex", "--api-key"],
+     dev.Dev(dev.Login("team", "openai-codex", api_key=True))),
     (["dev", "eval", "a", "b", "--tier", "team"], dev.Dev(dev.Eval(("a", "b"), tier="team"))),
 ])
 def test_argv_maps_to_commands(argv, expected):

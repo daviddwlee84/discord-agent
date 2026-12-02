@@ -38,20 +38,24 @@ stores lives there, never in the checkout.
 1. `policy.yaml`: put your Discord user id in `owners`. While the list is empty, the
    Discord application's owner (or its team members) act as owners, and the daemon logs
    a warning; listing ids explicitly turns that fallback off.
-2. `profiles.yaml`: pick models per tier and profile. The models' providers must match
-   the logins of step 3 (the example uses `anthropic/...`; with a ChatGPT login use
-   `openai-codex/...`, see `node_modules/.bin/pi --list-models`).
-3. Log a provider in for each tier. Each tier has its own Pi directory
-   (`$DAGENT_HOME/agents/<tier>`), so a public tier can use a separate, budgeted key;
-   logins in `~/.pi/agent` are not used. A provider API key in the instance `env` file
-   (e.g. `ANTHROPIC_API_KEY`) also works, for every tier. `doctor` reports tiers whose
-   models have no login:
+2. `profiles.yaml`: the default models per tier and profile (the example uses
+   `anthropic/...`). Step 3 can switch a tier to the provider you sign in.
+3. Sign a model provider in for each tier. Each tier has its own Pi directory
+   (`$DAGENT_HOME/agents/<tier>`), so the public tier never spends a private login; a
+   login made with Pi itself (`~/.pi/agent`) is not used. Subscriptions sign in with an
+   account (`anthropic` for Claude Pro/Max, `openai-codex` for ChatGPT Plus/Pro); other
+   providers take an API key. An API key in the instance `env` file (e.g.
+   `ANTHROPIC_API_KEY`) also works, for every tier.
 
    ```sh
-   uv run discord-agent dev login public
-   uv run discord-agent dev login team
-   uv run discord-agent dev login private
+   uv run discord-agent dev login          # every tier: logins, models, what is missing
+   uv run discord-agent dev login private  # pick a provider, sign in, pick its models
    ```
+
+   After signing in, `dev login` offers to point the tier's profiles that cannot run at
+   the new provider; it stores the choice as a runtime override (the same as
+   `/model set`), so `profiles.yaml` is left as written. For a tier anyone can use,
+   prefer an API key with a spending limit over your personal subscription.
 
 4. Store the bot token and check the application:
 

@@ -291,6 +291,18 @@ class Daemon:
                 return ModelChoice(model=pick.model, thinking=pick.thinking), True
         return self.profiles.resolve(tier, profile, channel_id, user_id, guild_id), False
 
+    def title_model(self, tier: str) -> str:
+        """The model that names threads; the tier's first profile's model when the
+        configured one's provider has no login in this tier."""
+        from discord_agent import providers
+
+        configured = self.profiles.title_model(tier)
+        provider = providers.provider_of(configured)
+        if provider is None or provider in providers.available(self.paths.agent_dir(tier)):
+            return configured
+        choice, _ = self.model_choice(tier, next(iter(self.config.profiles)), None, None)
+        return choice.model
+
     def surface_of(self, session: SessionRow) -> str:
         return session.surface if session.surface in execmode.HARD_CEILINGS else self.surface
 

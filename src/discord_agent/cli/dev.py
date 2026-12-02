@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import os
-import subprocess
 import sys
 import uuid
 from typing import Annotated, Literal
@@ -13,7 +12,7 @@ from typing import Annotated, Literal
 import tyro
 
 from discord_agent import settings
-from discord_agent.cli._common import load, provider_gaps, provider_hint
+from discord_agent.cli._common import load
 from discord_agent.config import Paths
 from discord_agent_tools import auth
 
@@ -153,27 +152,26 @@ class ToolsCheck:
 
 @dataclasses.dataclass(frozen=True)
 class Login:
-    """Log a model provider in for one tier (stored in $DAGENT_HOME/agents/<tier>)."""
+    """Sign a model provider in for a tier, then point the tier's models at it.
 
-    tier: tyro.conf.Positional[Tier]
-    provider: tyro.conf.Positional[tuple[str, ...]] = ()
-    """Provider ids for Pi's login (default: Pi asks)."""
+    Without TIER: show every tier's logins and models. Without PROVIDER (on a terminal):
+    pick one from a list. Logins are per tier ($DAGENT_HOME/agents/<tier>); the one in
+    ~/.pi/agent is not used.
+    """
+
+    tier: tyro.conf.Positional[Annotated[str | None, tyro.conf.arg(metavar="TIER")]] = None
+    """Tier to sign in (see agent.yaml); omit to show every tier."""
+    provider: tyro.conf.Positional[Annotated[str | None, tyro.conf.arg(metavar="PROVIDER")]] = None
+    """Provider id, e.g. openai-codex, anthropic, openai; omit to pick from a list."""
+    api_key: bool = False
+    """Save an API key instead of signing in with an account."""
+    no_browser: bool = False
+    """Sign in without opening a browser (e.g. a device code over SSH)."""
 
     def run(self) -> int:
-        config, p = load()
-        from discord_agent.backends.pi_rpc.launch import pi_binary
-        from discord_agent.workspace import Runtime
+        from discord_agent.cli import login
 
-        runtime = Runtime.load(config, p, load_tools=False)
-        env = {**os.environ, "PI_CODING_AGENT_DIR": str(p.agent_dir(self.tier))}
-        p.agent_dir(self.tier).mkdir(parents=True, exist_ok=True)
-        print(f"Logging in for tier {self.tier} only (stored in {p.agent_dir(self.tier)}); "
-              "logins in ~/.pi/agent are not shared with the bot.", file=sys.stderr)
-        code = subprocess.call([pi_binary(runtime), "auth", "login", *self.provider], env=env)
-        need = provider_gaps(config, p).get(self.tier, {})
-        for provider, uses in need.items():
-            print(f"note: {provider_hint(self.tier, provider, uses)}", file=sys.stderr)
-        return code
+        return login.run(self)
 
 
 @dataclasses.dataclass(frozen=True)

@@ -536,7 +536,7 @@ class AgentBot(discord.Client):
 
     async def retitle(self, thread: Any, session: SessionRow, question: str) -> None:
         """Replace a thread's provisional title with a short summary (best effort)."""
-        model = self.daemon.profiles.title_model(session.tier)
+        model = self.daemon.title_model(session.tier)
         body = await titles.summarize(self.daemon.runtime, session.tier, model, question)
         if not body:
             return
