@@ -51,24 +51,40 @@ def discord_token() -> str:
     return path.read_text().strip()
 
 
+def effective_models(config: settings.AgentConfig, p: Paths) -> dict[str, dict[str, tuple]]:
+    """{tier: {profile: (model, thinking)}} as new workers get them: profiles.yaml, then
+    runtime overrides (`/model set`, `lazydcagent models set`, `dev login`)."""
+    from discord_agent.profiles import Profiles
+    from discord_agent.store import Store
+
+    profiles = Profiles.load(p.profiles_file, list(config.profiles))
+    store = Store(p.state_db)
+    result: dict[str, dict[str, tuple]] = {}
+    for tier in config.tier_names:
+        result[tier] = {}
+        for profile in config.profiles:
+            override = store.model_override(tier, profile)
+            choice = profiles.resolve(tier, profile)
+            result[tier][profile] = override or (choice.model, choice.thinking)
+    return result
+
+
 def provider_gaps(config: settings.AgentConfig, p: Paths) -> dict[str, dict[str, list[str]]]:
     """{tier: {provider: [profiles using it]}} for models a tier has no login for."""
     from discord_agent import providers
-    from discord_agent.profiles import Profiles
 
-    profiles = Profiles.load(p.profiles_file, list(config.profiles))
     gaps = {}
-    for tier in config.tier_names:
-        models = {profile: profiles.resolve(tier, profile).model for profile in config.profiles}
-        need = providers.missing(models, p.agent_dir(tier))
+    for tier, models in effective_models(config, p).items():
+        need = providers.missing({profile: m[0] for profile, m in models.items()},
+                                 p.agent_dir(tier))
         if need:
             gaps[tier] = need
     return gaps
 
 
 def provider_hint(tier: str, provider: str, uses: list[str]) -> str:
-    return (f"tier {tier} uses {provider} ({', '.join(uses)}) but has no login for it: run "
-            f"`discord-agent dev login {tier}`, or change the models in profiles.yaml")
+    return (f"tier {tier} uses {provider} ({', '.join(uses)}) but has no login for it; "
+            f"`discord-agent dev login {tier}` signs a provider in and switches the models")
 
 
 def check(ok: bool, label: str, detail: str = "") -> bool:
