@@ -60,8 +60,8 @@ Write in a channel: the bot opens a thread and answers there.
 
 ## Documentation
 
-See [docs/](docs/index.md) (published at
-<https://daviddwlee84.github.io/discord-agent/>):
+See the [documentation site](https://daviddwlee84.github.io/discord-agent/) (sources in
+[docs/](docs/index.md)):
 [conversations](docs/conversations.md), [packs](docs/packs.md),
 [multiple servers](docs/multi-server.md), [schedules](docs/scheduler.md),
 [admin API](docs/admin-api.md), [lazydcagent](docs/lazydcagent.md),
