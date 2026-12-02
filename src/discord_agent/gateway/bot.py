@@ -499,7 +499,7 @@ class AgentBot(discord.Client):
                                              thread_id=str(target.id))
                 self.link(message.id, session.id)
                 self._spawn(self.retitle(target, session, text))
-        await self.run(decision, channel=target, reply_to=reply_to, user=message.author,
+        await self.run_turn(decision, channel=target, reply_to=reply_to, user=message.author,
                        place=event.place, text=text, extra=quoted, files=files, session=session,
                        when_busy=override)
 
@@ -533,7 +533,7 @@ class AgentBot(discord.Client):
             return
         self.daemon.store.set_title(session.id, body)
 
-    async def run(self, decision: Route, *, channel: Any, reply_to: Any, user: Any, place: Place,
+    async def run_turn(self, decision: Route, *, channel: Any, reply_to: Any, user: Any, place: Place,
                   text: str, extra: str = "", files: list | None = None,
                   session: SessionRow | None = None, when_busy: str | None = None,
                   ctx: LaunchContext | None = None, notify: Any = None) -> SessionRow | None:

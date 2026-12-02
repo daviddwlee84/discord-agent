@@ -28,6 +28,9 @@ from discord_agent.config import REPO, Paths, checkout_sha, paths, tools_url
 from discord_agent_tools import auth, instance
 
 SECRETS = ("discord_token", "tool_hmac_key", "admin_token")
+TOKEN_REJECTED = ("the Discord token was rejected. Reset it on the Bot page of "
+                  "https://discord.com/developers/applications and store the new one with "
+                  "`discord-agent set-secret discord_token`")
 
 
 def _load(home: Path | None = None) -> tuple[settings.AgentConfig, Paths]:
@@ -153,6 +156,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         if args.what == "tools":
             return procs[0].wait()
     try:
+        import discord
+
         from discord_agent import i18n
         from discord_agent.daemon import Daemon
         from discord_agent.gateway.bot import AgentBot
@@ -160,7 +165,11 @@ def cmd_run(args: argparse.Namespace) -> int:
         i18n.install(i18n.Catalog(config.layers, config.locale))
         daemon = Daemon.open(config, p, surface="discord")
         bot = AgentBot(daemon, proxy=os.environ.get("DAGENT_DISCORD_PROXY") or None)
-        bot.run(discord_token(), log_handler=None)
+        try:
+            bot.run(discord_token(), log_handler=None)
+        except discord.LoginFailure:
+            print(TOKEN_REJECTED, file=sys.stderr)
+            return 1
     finally:
         for proc in procs:
             proc.terminate()
@@ -270,9 +279,7 @@ async def _discord_check(fix: bool = False) -> int:
         async for guild in client.fetch_guilds():
             print(f"guild {guild.id} {guild.name!r}")
     except discord.LoginFailure:
-        print("ERR the Discord token was rejected. Reset it on the Bot page of "
-              "https://discord.com/developers/applications and store the new one with "
-              "`discord-agent set-secret discord_token`", file=sys.stderr)
+        print(f"ERR {TOKEN_REJECTED}", file=sys.stderr)
         return 1
     finally:
         await client.close()

@@ -85,10 +85,10 @@ def register_commands(bot: AgentBot) -> None:
                                         title=prompt, thread_id=str(thread.id))
             bot.link(echo.id, session.id)
             bot._spawn(bot.retitle(thread, session, prompt))
-            await bot.run(decision, channel=thread, reply_to=None, user=user, place=event.place,
+            await bot.run_turn(decision, channel=thread, reply_to=None, user=user, place=event.place,
                           text=prompt, files=files, session=session)
             return
-        await bot.run(decision, channel=channel, reply_to=echo, user=user, place=event.place,
+        await bot.run_turn(decision, channel=channel, reply_to=echo, user=user, place=event.place,
                       text=prompt, files=files)
 
     @tree.command(name="new", description=t("cmd.new", locale))
@@ -112,7 +112,7 @@ def register_commands(bot: AgentBot) -> None:
                 return
             await interaction.response.send_message(
                 f"**{interaction.user.display_name}**: {prompt}"[:1900])
-            await bot.run(decision, channel=interaction.channel, reply_to=None,
+            await bot.run_turn(decision, channel=interaction.channel, reply_to=None,
                           user=interaction.user, place=event.place, text=prompt)
             return
         await start(interaction, "ask", prompt)
@@ -127,7 +127,7 @@ def register_commands(bot: AgentBot) -> None:
         await interaction.response.send_message("…", ephemeral=True)
         quoted = "\n".join(f"> {line}" for line in target.content.splitlines()) or "> (no text)"
         text = f"Look at this message by {target.author.display_name}:\n{quoted}"
-        await bot.run(decision, channel=interaction.channel, reply_to=target, user=interaction.user,
+        await bot.run_turn(decision, channel=interaction.channel, reply_to=target, user=interaction.user,
                       place=event.place, text=text, files=list(target.attachments))
 
     # -- controlling a conversation -------------------------------------------------------
@@ -150,7 +150,7 @@ def register_commands(bot: AgentBot) -> None:
         decision = bot.decide(event)
         await interaction.response.send_message(
             f"**{interaction.user.display_name}** (queued): {message}"[:1900])
-        await bot.run(decision, channel=interaction.channel, reply_to=None, user=interaction.user,
+        await bot.run_turn(decision, channel=interaction.channel, reply_to=None, user=interaction.user,
                       place=event.place, text=message, session=session, when_busy="follow_up")
 
     @tree.command(name="clear-queue", description=t("cmd.clear_queue", locale))
@@ -194,7 +194,7 @@ def register_commands(bot: AgentBot) -> None:
         await thread.send(t("thread.forked", loc(interaction),
                             link=interaction.channel.mention))  # type: ignore[union-attr]
         if prompt:
-            await bot.run(decision, channel=thread, reply_to=None, user=interaction.user,
+            await bot.run_turn(decision, channel=thread, reply_to=None, user=interaction.user,
                           place=place, text=prompt, session=session)
 
     @tree.command(name="btw", description=t("cmd.btw", locale))
