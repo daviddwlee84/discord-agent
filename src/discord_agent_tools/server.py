@@ -8,7 +8,7 @@ compact JSON text kept under Pi's 20 KB truncation limit.
 
 from __future__ import annotations
 
-import argparse
+import dataclasses
 import functools
 import inspect
 import json
@@ -18,9 +18,10 @@ import time
 from collections.abc import Callable
 from importlib import metadata
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import anyio
+import tyro
 import yaml
 from mcp.server.fastmcp import Context, FastMCP
 from starlette.requests import Request
@@ -174,25 +175,42 @@ def build(key: bytes, host: str = "127.0.0.1", port: int = 8765, audit_dir: Path
     return mcp
 
 
+@dataclasses.dataclass(frozen=True)
+class ToolsService:
+    """The tools service: MCP over streamable HTTP for the agent's workers.
+
+    Defaults come from the instance env file and the environment, read at start.
+    """
+
+    host: Annotated[str | None, tyro.conf.arg(metavar="HOST")] = None
+    """Listen address (default: $DAGENT_TOOLS_HOST or 127.0.0.1)."""
+    port: Annotated[int | None, tyro.conf.arg(metavar="PORT")] = None
+    """Listen port (default: $DAGENT_TOOLS_PORT or 8765)."""
+    audit_dir: Annotated[Path | None, tyro.conf.arg(metavar="DIR")] = None
+    """Tool-call audit logs (default: $DAGENT_AUDIT_DIR or $DAGENT_HOME/audit)."""
+
+    def run(self) -> int:
+        host = self.host or os.environ.get("DAGENT_TOOLS_HOST", "127.0.0.1")
+        port = self.port or int(os.environ.get("DAGENT_TOOLS_PORT", 8765))
+        audit_dir = self.audit_dir or Path(os.environ.get("DAGENT_AUDIT_DIR")
+                                           or instance.home() / "audit")
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+        # The agent config decides tiers, plugins and redaction; load it without the
+        # Discord side (this process never imports discord.py).
+        from discord_agent import settings
+
+        config = settings.load()
+        tools = registry.load(config.tools.plugins, config.tools.settings)
+        server = build(auth.load_key(), host, port, audit_dir=audit_dir, tools=tools,
+                       redactor=Redactor(config.redaction_rules()))
+        server.run(transport="streamable-http")
+        return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     instance.load_env()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default=os.environ.get("DAGENT_TOOLS_HOST", "127.0.0.1"))
-    parser.add_argument("--port", type=int, default=int(os.environ.get("DAGENT_TOOLS_PORT", 8765)))
-    parser.add_argument("--audit-dir", type=Path,
-                        default=Path(os.environ.get("DAGENT_AUDIT_DIR") or instance.home() / "audit"))
-    args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    # The agent config decides tiers, plugins and redaction; load it without the
-    # Discord side (this process never imports discord.py).
-    from discord_agent import settings
-
-    config = settings.load()
-    tools = registry.load(config.tools.plugins, config.tools.settings)
-    server = build(auth.load_key(), args.host, args.port, audit_dir=args.audit_dir, tools=tools,
-                   redactor=Redactor(config.redaction_rules()))
-    server.run(transport="streamable-http")
-    return 0
+    command = tyro.cli(ToolsService, args=argv, prog="discord-agent-tools")
+    return command.run()
 
 
 if __name__ == "__main__":

@@ -46,6 +46,21 @@ uv run discord-agent discord-profile --guild 123456789012345678 --nick "Ops Help
 - Discord limits username and avatar changes to a few per hour.
 - The application's own name is edited in the Developer Portal (General Information).
 
+## Command line
+
+`discord-agent --help` lists the commands; every command has `--help`. Exit codes: 0 ok,
+1 a check or action failed, 2 usage error. The CLI is built with
+[Tyro](https://brentyi.github.io/tyro/): each command is a frozen dataclass in
+`src/discord_agent/cli/` whose fields are its options.
+
+Shell completion (zsh; bash takes `bash` and a file named `discord-agent`):
+
+```sh
+mkdir -p ~/.zfunc
+uv run discord-agent --tyro-write-completion zsh ~/.zfunc/_discord-agent
+# ~/.zshrc: fpath+=~/.zfunc; autoload -Uz compinit && compinit
+```
+
 ## Upgrades
 
 Pi is pinned exactly in `package.json`; Python dependencies are capped in
