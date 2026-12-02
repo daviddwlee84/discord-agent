@@ -20,6 +20,19 @@ uv run discord-agent setup
 `env`, `agent.yaml`, `policy.yaml` and `profiles.yaml`. Everything the bot learns or
 stores lives there, never in the checkout.
 
+## Create the Discord application
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and
+   click **New Application** (or pick an existing one).
+2. On the **Bot** page, click **Reset Token** and copy the token. Discord shows it only
+   once. A bot token has three dot-separated parts; the **Client Secret** (OAuth2 page)
+   and the **Public Key** (General Information page) are different values.
+3. On the same page, under **Privileged Gateway Intents**, turn on **Message Content
+   Intent** (`discord-check --fix` below can also do it). Turn **Public Bot** off if only
+   you should be able to invite the bot.
+4. Find your own user id: in Discord, **User Settings > Advanced > Developer Mode**, then
+   right-click your name and choose **Copy User ID**.
+
 ## Configure
 
 1. `policy.yaml`: put your Discord user id in `owners`.
@@ -40,7 +53,11 @@ stores lives there, never in the checkout.
    uv run discord-agent discord-check --fix
    ```
 
-   `discord-check` prints the invite link.
+   On a terminal, `set-secret` repeats the portal steps above and reads the token from
+   a hidden prompt; otherwise it reads stdin. It refuses values that look like a
+   Client Secret, a Public Key or an id (`--force` overrides) and prints the bot id
+   found in the token. `discord-check` logs in, reports the intents and owners, and
+   prints the invite link.
 
 ## Run
 
